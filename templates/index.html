@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tripmate AI - Multi-Agent Travel Planner</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+</head>
+<body>
+<div class="container">
+  <h1>✈️ Tripmate AI</h1>
+  <p class="tagline">Multi-agent travel planner powered by LangGraph</p>
+
+  <div class="card">
+    <textarea id="userInput" placeholder="Plan a 3 day trip from Delhi to Kathmandu for 2 people with budget 50000"></textarea>
+
+    <div class="examples">
+      <button onclick="setPrompt('Plan a 2 day trip from London to Paris')">London to Paris</button>
+      <button onclick="setPrompt('Plan a 3 day trip from Delhi to Kathmandu for 2 people with budget 50000')">Delhi to Kathmandu</button>
+      <button onclick="setPrompt('Plan a 5 day trip from Mumbai to Goa')">Mumbai to Goa</button>
+    </div>
+
+    <button id="sendBtn" onclick="sendMessage()">
+      <span id="btnText">Plan My Trip</span>
+      <span id="btnLoader" class="hidden">Planning... ✈️🏨🗺️</span>
+    </button>
+
+    <div id="errorBox" class="hidden"></div>
+    <p class="hint">Tip: Ctrl + Enter dabane se bhi plan ban jayega</p>
+  </div>
+
+  <div id="resultSection" class="hidden">
+    <div class="result-header">
+      <h2>Your Travel Plan</h2>
+      <button class="download-btn" onclick="downloadPDF()">Download PDF</button>
+    </div>
+    <div id="pdfContent">
+      <div id="resultContent"></div>
+    </div>
+    <div id="threadInfo"></div>
+  </div>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

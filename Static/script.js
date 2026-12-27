@@ -1,0 +1,153 @@
+let currentThreadId = localStorage.getItem("travel_thread_id") || null;
+let latestAnswerMarkdown = "";
+
+function setPrompt(text) {
+  document.getElementById("userInput").value = text;
+}
+
+function setLoading(isLoading) {
+  const sendBtn = document.getElementById("sendBtn");
+  const btnText = document.getElementById("btnText");
+  const btnLoader = document.getElementById("btnLoader");
+
+  sendBtn.disabled = isLoading;
+
+  if (isLoading) {
+    btnText.classList.add("hidden");
+    btnLoader.classList.remove("hidden");
+  } else {
+    btnText.classList.remove("hidden");
+    btnLoader.classList.add("hidden");
+  }
+}
+
+function showError(message) {
+  const errorBox = document.getElementById("errorBox");
+  errorBox.textContent = message;
+  errorBox.classList.remove("hidden");
+}
+
+function hideError() {
+  const errorBox = document.getElementById("errorBox");
+  errorBox.classList.add("hidden");
+  errorBox.textContent = "";
+}
+
+function showResult(answer, threadId) {
+  const resultSection = document.getElementById("resultSection");
+  const resultContent = document.getElementById("resultContent");
+  const threadInfo = document.getElementById("threadInfo");
+
+  latestAnswerMarkdown = answer;
+
+  if (typeof marked !== "undefined") {
+    resultContent.innerHTML = marked.parse(answer);
+  } else {
+    resultContent.textContent = answer;
+  }
+
+  threadInfo.textContent = `Thread ID: ${threadId}`;
+  resultSection.classList.remove("hidden");
+
+  resultSection.scrollIntoView({
+    behavior: "smooth",
+    block: "start"
+  });
+}
+
+async function sendMessage() {
+  hideError();
+
+  const input = document.getElementById("userInput");
+  const message = input.value.trim();
+
+  if (!message) {
+    showError("Please enter your travel request first.");
+    return;
+  }
+
+  setLoading(true);
+
+  try {
+    const response = await fetch("/api/travel", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        message: message,
+        thread_id: currentThreadId
+      })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok || !data.success) {
+      throw new Error(data.error || "Something went wrong.");
+    }
+
+    currentThreadId = data.thread_id;
+    localStorage.setItem("travel_thread_id", currentThreadId);
+
+    showResult(data.answer, data.thread_id);
+
+  } catch (error) {
+    showError(error.message || "Something went wrong.");
+  } finally {
+    setLoading(false);
+  }
+}
+
+function downloadPDF() {
+  const pdfContent = document.getElementById("pdfContent");
+
+  if (!latestAnswerMarkdown || !pdfContent) {
+    showError("No travel plan available to download.");
+    return;
+  }
+
+  const downloadBtn = document.querySelector(".download-btn");
+  const oldText = downloadBtn.textContent;
+
+  downloadBtn.textContent = "Preparing PDF...";
+  downloadBtn.disabled = true;
+
+  const options = {
+    margin: 0.5,
+    filename: "ai-travel-plan.pdf",
+    image: {
+      type: "jpeg",
+      quality: 0.98
+    },
+    html2canvas: {
+      scale: 2,
+      useCORS: true,
+      backgroundColor: "#ffffff"
+    },
+    jsPDF: {
+      unit: "in",
+      format: "a4",
+      orientation: "portrait"
+    }
+  };
+
+  html2pdf()
+    .set(options)
+    .from(pdfContent)
+    .save()
+    .then(() => {
+      downloadBtn.textContent = oldText;
+      downloadBtn.disabled = false;
+    })
+    .catch(() => {
+      downloadBtn.textContent = oldText;
+      downloadBtn.disabled = false;
+      showError("Could not download PDF.");
+    });
+}
+
+document.addEventListener("keydown", function (event) {
+  if (event.ctrlKey && event.key === "Enter") {
+    sendMessage();
+  }
+});
